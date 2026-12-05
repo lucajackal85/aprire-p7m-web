@@ -155,6 +155,25 @@ html.md .notice{border-radius:12px;padding:16px;font-size:14px;line-height:20px;
 html.md .notice.err{background:var(--md-error-container);color:var(--md-on-error-container)}
 html.md #saveMsg{position:fixed;left:16px;right:16px;bottom:88px;z-index:4;border-radius:4px;padding:14px 16px;
   background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)}
+/* Recently opened files (Android app only) */
+html.md body.has-result #recent{display:none}
+html.md body.has-recent:not(.has-result) .drop{padding:24px 8px 8px}
+.recent{display:grid;gap:4px}
+.recent-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recent-head .label{margin:0}
+.text-btn{appearance:none;border:0;background:none;padding:10px 12px;margin-right:-12px;border-radius:20px;color:var(--md-primary);
+  font:500 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.1px;cursor:pointer}
+#recentList{list-style:none;margin:0 -16px;padding:0}
+#recentList li{display:flex;align-items:center}
+.recent-item{appearance:none;border:0;background:none;color:inherit;text-align:left;flex:1;min-width:0;display:flex;align-items:center;gap:16px;
+  padding:8px 0 8px 16px;min-height:64px;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+.recent-item:active,.icon-btn:active{background:color-mix(in srgb,var(--md-on-surface) 12%,transparent)}
+.recent-item .ic{width:24px;height:24px;flex:none;fill:var(--md-on-surface-variant)}
+.recent-text{display:grid;min-width:0}
+.recent-name{font:400 16px/24px Roboto,system-ui,sans-serif;letter-spacing:.5px;color:var(--md-on-surface);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-meta{font:400 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.25px;color:var(--md-on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{appearance:none;border:0;background:none;width:48px;height:48px;margin-right:4px;border-radius:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.icon-btn .ic{width:24px;height:24px;fill:var(--md-on-surface-variant)}
 html.md footer{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-on-surface-variant)}
 /* Website: centred column, and the file button sits in the drop area (it floats only in the app) */
 html.md:not(.android) .wrap{max-width:720px;margin:0 auto;padding-bottom:40px}
@@ -217,6 +236,14 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
 
   <div id="msg" class="notice" hidden></div>
 
+  <section class="recent" id="recent" hidden>
+    <div class="recent-head">
+      <h2 class="label" data-i18n="recent.title">Aperti di recente</h2>
+      <button class="text-btn" id="recentClear" type="button" data-i18n="recent.clear">Cancella elenco</button>
+    </div>
+    <ul id="recentList"></ul>
+  </section>
+
   <section class="result" id="result" hidden>
     <div class="doc">
       <div>
@@ -242,7 +269,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">11 · c9065cb</span></p>
+    <p class="build">Build <span id="build">12 · 71b7da0</span></p>
   </footer>
 </div>
 
@@ -722,6 +749,10 @@ const I18N = {
     "warn.stamp": "Attenzione: la marca temporale non è valida o non si riferisce a questo file: la data indicata non è attendibile.",
     "signers.count": "{n} firme", "signers.none": "Nessuna firma digitale",
     "signers.onlyStamp": "Il file contiene solo una marca temporale: attesta che il documento esisteva in quella data, ma non chi l'ha firmato.",
+    "recent.title": "Aperti di recente", "recent.clear": "Cancella elenco",
+    "recent.remove": "Rimuovi {name} dall'elenco",
+    "recent.confirmClear": "Cancellare l'elenco dei file aperti di recente? I file originali non vengono toccati.",
+    "recent.missing": "Questo file non è più disponibile.",
   },
   en: {
     sub: "Extract the original document from a digitally signed file",
@@ -785,6 +816,10 @@ const I18N = {
     "warn.stamp": "Warning: the timestamp is not valid or does not refer to this file: the date shown is not reliable.",
     "signers.count": "{n} signatures", "signers.none": "No digital signature",
     "signers.onlyStamp": "The file only contains a timestamp: it proves the document existed on that date, but not who signed it.",
+    "recent.title": "Recently opened", "recent.clear": "Clear list",
+    "recent.remove": "Remove {name} from the list",
+    "recent.confirmClear": "Clear the list of recently opened files? The original files are not touched.",
+    "recent.missing": "This file is no longer available.",
   },
 };
 const LANGS = Object.keys(I18N);
@@ -814,7 +849,8 @@ function setLang(lang){
   LANG = lang;
   try { localStorage.setItem("lang", lang); } catch {}
   applyStatic();
-  if (lastInput) load(lastInput.u8, lastInput.fileName, lastInput.fromOtherApp);
+  if (lastInput) load(lastInput.u8, lastInput.fileName, lastInput.fromOtherApp, false);
+  if (typeof renderRecent === "function") renderRecent();
 }
 
 let current = null;
@@ -919,8 +955,9 @@ let loadToken = 0;
  * Opens a .p7m. Resolves { ok, invalid } once the signatures have been verified.
  * fromOtherApp: received through Android "Apri con" / "Condividi" — Back then leaves the app instead of
  * returning to the start screen, so no history entry is added.
+ * remember: in the Android app, add the file to "Aperti di recente" (not when redrawing or reopening from that list).
  */
-async function load(u8, fileName, fromOtherApp = false){
+async function load(u8, fileName, fromOtherApp = false, remember = true){
   lastInput = { u8, fileName, fromOtherApp };
   showMsg(null); $("saveMsg").hidden = true;
   if (nativeP7m) nativeP7m.setBackExits({ value: fromOtherApp }).catch(() => {});
@@ -931,6 +968,7 @@ async function load(u8, fileName, fromOtherApp = false){
   const type = P7M.sniff(r.content);
   const name = outName(r.fileName || fileName, type);
   current = { bytes: r.content, name, type };
+  if (nativeP7m && remember) addRecent(u8, fileName, name);
   $("docName").textContent = name;
   $("docMeta").textContent = t(type.label) + " · " + fmtSize(r.content.length) + (r.layers.length>1 ? " · " + t("meta.nested", { n: r.layers.length }) : "");
   // Outer timestamps (.m7m / .tsd): certified date the file already existed
@@ -967,6 +1005,7 @@ async function readFile(f){
 function showStart(){
   current = null; lastInput = null; loadToken++;
   $("result").hidden = true; $("saveMsg").hidden = true; showMsg(null); document.body.classList.remove("has-result");
+  if (nativeP7m) refreshRecent();
   scrollTo(0, 0);
 }
 addEventListener("popstate", () => { if (!(history.state && history.state.result)) showStart(); });
@@ -1031,11 +1070,55 @@ if (nativeP7m){
   };
   nativeP7m.getColors().then(p => { applyColors(p); dark.addEventListener("change", () => applyColors(p)); }).catch(() => {});
   $("open").addEventListener("click", openNative);
+  $("recentClear").addEventListener("click", async () => {
+    if (!confirm(t("recent.confirmClear"))) return;
+    try { await nativeP7m.clearRecent(); } catch {}
+    refreshRecent();
+  });
+  refreshRecent();
   // A .p7m arriving from "Apri con" / "Condividi": show it; the document opens only with "Apri file".
   nativeP7m.addListener("file", async f => {
     if (f.error){ showMsg(t(f.error==="too_large" ? "err.tooLarge" : "err.read"), "err"); return; }
     await load(fromB64(f.data), f.name, true);
   });
+}
+
+// "Aperti di recente" (Android app only): the native side keeps a copy of the last signed files opened.
+let recentFiles = [];
+const ICON_DOC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
+const ICON_CLOSE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+function renderRecent(){
+  if (!nativeP7m) return;
+  const list = $("recentList"); list.replaceChildren();
+  for (const f of recentFiles){
+    const li = el("li");
+    const open = el("button", "recent-item"); open.type = "button";
+    open.innerHTML = ICON_DOC;
+    const text = el("span", "recent-text");
+    text.append(el("span", "recent-name", f.title || f.name), el("span", "recent-meta", new Date(f.time).toLocaleString(locale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })));
+    open.append(text);
+    open.addEventListener("click", () => openRecent(f.id));
+    const del = el("button", "icon-btn"); del.type = "button";
+    del.innerHTML = ICON_CLOSE; del.setAttribute("aria-label", t("recent.remove", { name: f.title || f.name }));
+    del.addEventListener("click", async () => { try { await nativeP7m.removeRecent({ id: f.id }); } catch {} refreshRecent(); });
+    li.append(open, del); list.append(li);
+  }
+  $("recent").hidden = !recentFiles.length;
+  document.body.classList.toggle("has-recent", recentFiles.length > 0);
+}
+async function refreshRecent(){
+  try { recentFiles = (await nativeP7m.listRecent()).files || []; } catch { recentFiles = []; }
+  renderRecent();
+}
+function addRecent(u8, fileName, title){
+  try { nativeP7m.addRecent({ name: fileName || "documento.p7m", title, data: toB64(u8) }).then(refreshRecent, () => {}); } catch {}
+}
+async function openRecent(id){
+  let f;
+  try { f = await nativeP7m.openRecent({ id }); }
+  catch { showMsg(t("recent.missing"), "err"); refreshRecent(); return; }
+  await load(fromB64(f.data), f.name, false, false);
+  refreshRecent();
 }
 
 function browserSave(f){
