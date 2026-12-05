@@ -152,7 +152,7 @@ html.md .fab{position:fixed;right:16px;bottom:16px;z-index:3;height:56px;min-hei
   box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)}
 html.md .fab .ic{width:24px;height:24px}
 /* Cards */
-html.md .result{gap:12px}
+html.md .result{gap:12px;scroll-margin-top:80px} /* scrolled to on phones: not under the top app bar */
 html.md body.has-result{padding-bottom:88px} /* room for the FAB, so the last lines can scroll above it */
 html.md .doc{background:var(--md-surface);border:1px solid var(--md-outline-variant);border-radius:12px;padding:16px;gap:16px}
 html.md .label{font:500 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.1px;text-transform:none;color:var(--md-on-surface-variant);margin:0 0 4px}
@@ -351,7 +351,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">16 · d6be220</span></p>
+    <p class="build">Build <span id="build">17 · ca43210</span></p>
   </footer>
 </div>
 
