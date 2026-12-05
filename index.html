@@ -50,6 +50,8 @@ h1{font:700 clamp(26px,6vw,34px)/1.1 var(--display);margin:0;letter-spacing:-.01
 .signer{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}
 .signer:first-of-type{border-top:0;padding-top:4px}
 .signer .who{font-weight:700;font-size:17px}
+.kv .who-dd{display:flex;flex-direction:column;gap:2px}
+.kv .who-dd .id{color:var(--muted);font-size:13px}
 .kv{display:grid;grid-template-columns:1fr;gap:0;font-size:15px}
 .kv dd{margin:0 0 8px}
 .kv dt{color:var(--muted);font-size:13px} .kv dd{min-width:0;overflow-wrap:anywhere}
@@ -232,7 +234,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
     </div>
 
     <div class="doc">
-      <div class="label" id="signLabel">Firmato da</div>
+      <div class="label" id="signLabel">Firma</div>
       <div id="signers"></div>
     </div>
   </section>
@@ -240,7 +242,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">10 · 125f844</span></p>
+    <p class="build">Build <span id="build">11 · c9065cb</span></p>
   </footer>
 </div>
 
@@ -667,7 +669,7 @@ const I18N = {
     local: "Il file resta sul tuo dispositivo: niente viene caricato online.",
     docLabel: "Documento originale",
     open: "Apri file", share: "Condividi", save: "Scarica file",
-    signedBy: "Firmato da",
+    signedBy: "Firma",
     footer: "Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.",
     androidTip: "Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».",
     "err.notP7m": "Il file non sembra una busta firmata .p7m valida.",
@@ -690,7 +692,7 @@ const I18N = {
     "meta.nested": "firmato {n} volte (buste annidate)",
     "date.none": "non indicata",
     "signer.unknown": "Firmatario sconosciuto",
-    "row.signedAt": "Firmato il", "row.tsa": "Marca temporale", "row.cf": "Codice fiscale", "row.id": "Identificativo",
+    "row.signedAt": "Firmato il", "row.signer": "Firmato da", "row.tsa": "Marca temporale", "row.cf": "Codice fiscale", "row.id": "Identificativo",
     "row.org": "Organizzazione", "row.issuer": "Emesso da", "row.validity": "Certificato valido",
     "chip.qualified": "Certificato qualificato", "chip.nonRep": "Uso: firma digitale", "chip.withTsa": "Con marca temporale",
     "chip.validAt": "Valido al momento della firma", "chip.validNow": "Certificato in corso di validità",
@@ -718,7 +720,7 @@ const I18N = {
     "warn.sigOne": "Attenzione: la firma non è valida. Il documento potrebbe essere stato modificato dopo la firma: non fidarti del suo contenuto.",
     "warn.sigMany": "Attenzione: alcune firme non sono valide. Il documento potrebbe essere stato modificato dopo la firma: non fidarti del suo contenuto.",
     "warn.stamp": "Attenzione: la marca temporale non è valida o non si riferisce a questo file: la data indicata non è attendibile.",
-    "signers.count": "Firmato da {n} firmatari", "signers.none": "Nessuna firma digitale",
+    "signers.count": "{n} firme", "signers.none": "Nessuna firma digitale",
     "signers.onlyStamp": "Il file contiene solo una marca temporale: attesta che il documento esisteva in quella data, ma non chi l'ha firmato.",
   },
   en: {
@@ -730,7 +732,7 @@ const I18N = {
     local: "The file stays on your device: nothing is uploaded.",
     docLabel: "Original document",
     open: "Open file", share: "Share", save: "Download file",
-    signedBy: "Signed by",
+    signedBy: "Signature",
     footer: "Checks that the document has not been changed after signing and that the certificate was issued by a trust service provider accredited by AgID (Italy), and shows who signed and when. It does not check certificate revocation: for legal validity, use official tools such as those of AgID-accredited providers.",
     androidTip: "On Android: first save the .p7m from the email or WhatsApp, then open it here with “Choose file”.",
     "err.notP7m": "This file does not look like a valid signed .p7m envelope.",
@@ -753,7 +755,7 @@ const I18N = {
     "meta.nested": "signed {n} times (nested envelopes)",
     "date.none": "not stated",
     "signer.unknown": "Unknown signer",
-    "row.signedAt": "Signed on", "row.tsa": "Timestamp", "row.cf": "Italian tax code", "row.id": "Identifier",
+    "row.signedAt": "Signed on", "row.signer": "Signed by", "row.tsa": "Timestamp", "row.cf": "Tax code", "row.id": "Identifier",
     "row.org": "Organisation", "row.issuer": "Issued by", "row.validity": "Certificate valid",
     "chip.qualified": "Qualified certificate", "chip.nonRep": "Use: digital signature", "chip.withTsa": "With timestamp",
     "chip.validAt": "Valid at signing time", "chip.validNow": "Certificate currently valid",
@@ -781,7 +783,7 @@ const I18N = {
     "warn.sigOne": "Warning: the signature is not valid. The document may have been changed after signing: do not trust its content.",
     "warn.sigMany": "Warning: some signatures are not valid. The document may have been changed after signing: do not trust its content.",
     "warn.stamp": "Warning: the timestamp is not valid or does not refer to this file: the date shown is not reliable.",
-    "signers.count": "Signed by {n} signers", "signers.none": "No digital signature",
+    "signers.count": "{n} signatures", "signers.none": "No digital signature",
     "signers.onlyStamp": "The file only contains a timestamp: it proves the document existed on that date, but not who signed it.",
   },
 };
@@ -836,13 +838,16 @@ function signerBlock(s, idx){
   const box = el("div","signer");
   const c = s.cert, sub = c ? c.subject : {};
   const who = (sub.GN && sub.SN) ? sub.GN+" "+sub.SN : (sub.CN || t("signer.unknown"));
-  box.append(el("div","who",who));
   const dl = el("dl","kv");
   const row = (k,v,mono) => { if(!v) return; dl.append(el("dt",null,k)); dl.append(el("dd",mono?"mono":null,v)); };
   const cf = sub.serial && sub.serial.replace(/^TIN[A-Z]{2}-/,"");
   row(t("row.signedAt"), fmtDate(s.time));
   if (s.tsa) row(t("row.tsa"), fmtDate(s.tsa.time) + (s.tsa.authority ? " · " + s.tsa.authority : ""));
-  row(sub.serial && /^TIN/.test(sub.serial) ? t("row.cf") : t("row.id"), cf, true);
+  // Signer: name and tax code (or other identifier) under one entry
+  dl.append(el("dt",null,t("row.signer")));
+  const dd = el("dd","who-dd"); dd.append(el("span","who",who));
+  if (cf){ const id = el("span","id", (/^TIN/.test(sub.serial) ? t("row.cf") : t("row.id")) + " "); id.append(el("span","mono",cf)); dd.append(id); }
+  dl.append(dd);
   row(t("row.org"), sub.O);
   if (c) row(t("row.issuer"), c.issuer.CN || c.issuer.O);
   if (c) row(t("row.validity"), fmtDay(c.from)+" – "+fmtDay(c.to));
