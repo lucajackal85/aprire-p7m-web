@@ -84,6 +84,8 @@ footer .build{font-size:12px;opacity:.8}
 .lang{margin-left:auto;align-self:center;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer}
 html.md .lang{background:transparent;color:var(--md-on-surface-variant);border:1px solid var(--md-outline-variant);border-radius:8px;height:36px;padding:0 8px;font:500 14px/20px Roboto,system-ui,sans-serif}
 .bar-btn,#settings{display:none}
+html.android .lang{display:none} /* in the app the language is chosen in the settings */
+html.android #settingsBtn{margin-left:auto}
 html.android .bar-btn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 -12px 0 -4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--md-on-surface-variant);cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.android .bar-btn:active{background:color-mix(in srgb,currentColor 12%,transparent)}
 html.android .bar-btn svg{width:24px;height:24px;fill:currentColor}
@@ -95,6 +97,8 @@ html.android #settings[open]{display:flex;flex-direction:column;position:fixed;i
 .setting{display:flex;align-items:center;gap:16px;padding:12px 24px 12px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .setting .txt{flex:1;display:grid;gap:2px}
 .setting .t{font:400 16px/24px Roboto,system-ui,sans-serif;letter-spacing:.5px;color:var(--md-on-surface)}
+.setting-select{position:relative}
+.setting-select select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .setting .d{font:400 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.25px;color:var(--md-on-surface-variant)}
 /* Material 3 switch */
 .switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:52px;height:32px;margin:0;border-radius:16px;border:2px solid var(--md-outline);background:var(--md-surface-high);cursor:pointer;transition:background .15s,border-color .15s}
@@ -265,7 +269,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
       <h1>Aprire P7M</h1>
       <p class="sub" data-i18n="sub">Estrai il documento originale da un file firmato digitalmente</p>
     </div>
-    <select id="lang" class="lang" aria-label="Lingua / Language">
+    <select id="lang" class="lang" autocomplete="off" aria-label="Lingua / Language">
       <option value="it">Italiano</option>
       <option value="en">English</option>
     </select>
@@ -276,6 +280,13 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
     <div class="bar">
       <button class="bar-btn" id="settingsClose" type="button" data-i18n-label="back" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
       <h2 id="settingsTitle" data-i18n="settings">Impostazioni</h2>
+    </div>
+    <div class="setting setting-select">
+      <span class="txt"><span class="t" id="langSettingTitle" data-i18n="set.lang">Lingua</span><span class="d" id="langSettingValue">Italiano</span></span>
+      <select id="langSetting" autocomplete="off" aria-labelledby="langSettingTitle">
+        <option value="it">Italiano</option>
+        <option value="en">English</option>
+      </select>
     </div>
     <label class="setting" for="openDirectly">
       <span class="txt"><span class="t" data-i18n="set.openDirectly">Apri file direttamente</span><span class="d" data-i18n="set.openDirectlyHint">Dopo l'estrazione apre subito il documento, come il pulsante «Apri file». Se la firma non è valida il documento non si apre da solo.</span></span>
@@ -332,7 +343,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">14 · 33fb341</span></p>
+    <p class="build">Build <span id="build">15 · 0916746</span></p>
   </footer>
 </div>
 
@@ -774,6 +785,7 @@ const I18N = {
     "err.open": "Non riesco ad aprire il file.",
     "err.share": "Non riesco a condividere il file.",
     settings: "Impostazioni", back: "Indietro",
+    "set.lang": "Lingua",
     "set.openDirectly": "Apri file direttamente",
     "set.openDirectlyHint": "Dopo l'estrazione apre subito il documento, come il pulsante «Apri file». Se la firma non è valida il documento non si apre da solo.",
     "save.done": "Salvato: {name}", "save.downloaded": "Scaricato: {name}",
@@ -847,6 +859,7 @@ const I18N = {
     "err.open": "Cannot open the file.",
     "err.share": "Cannot share the file.",
     settings: "Settings", back: "Back",
+    "set.lang": "Language",
     "set.openDirectly": "Open file directly",
     "set.openDirectlyHint": "After extraction, opens the document right away, like the “Open file” button. If the signature is not valid, the document is not opened automatically.",
     "save.done": "Saved: {name}", "save.downloaded": "Downloaded: {name}",
@@ -918,6 +931,8 @@ function applyStatic(){
   document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll("[data-i18n-label]").forEach(e => { e.setAttribute("aria-label", t(e.dataset.i18nLabel)); });
   $("lang").value = LANG;
+  $("langSetting").value = LANG;
+  $("langSettingValue").textContent = $("langSetting").selectedOptions[0].textContent;
 }
 let lastInput = null; // the last opened file, redrawn in the new language when the language changes
 function setLang(lang){
@@ -1128,6 +1143,7 @@ addEventListener("popstate", () => {
 
 applyStatic();
 $("lang").addEventListener("change", e => setLang(e.target.value));
+$("langSetting").addEventListener("change", e => setLang(e.target.value)); // the same choice, from the app's settings
 
 $("pick").addEventListener("click", () => $("file").click());
 $("sigStatus").addEventListener("click", () => {
@@ -1197,6 +1213,7 @@ if (nativeP7m){
   // Its own history entry, so Android Back closes it (even when Back would otherwise leave the app).
   $("settingsBtn").addEventListener("click", () => {
     $("openDirectly").checked = openDirectly();
+    $("langSetting").value = LANG;
     settings.showModal();
     history.pushState({ ...history.state, settings: true }, "");
     nativeP7m.setBackExits({ value: false }).catch(() => {});
