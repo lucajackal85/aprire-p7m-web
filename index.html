@@ -110,14 +110,14 @@ html.md{
   --md-surface:#FFF8F6; --md-surface-low:#FFF0EE; --md-surface-high:#F6E4E1; --md-on-surface:#231918; --md-on-surface-variant:#534341;
   --md-outline:#857371; --md-outline-variant:#D8C2BE; --md-error-container:#FFDAD6; --md-on-error-container:#410002;
   --md-inverse-surface:#392E2C; --md-inverse-on-surface:#FFEDEA; --md-inverse-primary:#FFB4A8;
-  --md-ok-container:#D4F5DD; --md-on-ok-container:#0D3B1E;
+  --md-ok-container:#D4F5DD; --md-on-ok-container:#0D3B1E; --md-warn-container:#FFE08C; --md-on-warn-container:#3D2E00;
 }
 @media (prefers-color-scheme: dark){html.md{
   --md-primary:#FFB4A8; --md-on-primary:#5F150E; --md-primary-container:#7E2A21; --md-on-primary-container:#FFDAD5;
   --md-surface:#1A1110; --md-surface-low:#231918; --md-surface-high:#322826; --md-on-surface:#F1DFDC; --md-on-surface-variant:#D8C2BE;
   --md-outline:#A08C89; --md-outline-variant:#534341; --md-error-container:#93000A; --md-on-error-container:#FFDAD6;
   --md-inverse-surface:#F1DFDC; --md-inverse-on-surface:#392E2C; --md-inverse-primary:#9C4135;
-  --md-ok-container:#1F4D2E; --md-on-ok-container:#B6F2C6; color-scheme:dark;
+  --md-ok-container:#1F4D2E; --md-on-ok-container:#B6F2C6; --md-warn-container:#5A4300; --md-on-warn-container:#FFE08C; color-scheme:dark;
 }}
 html.md body{background:var(--md-surface);color:var(--md-on-surface);font:16px/24px Roboto,"Google Sans",system-ui,sans-serif;letter-spacing:.5px;-webkit-tap-highlight-color:transparent}
 html.android .android-only{display:inline}
@@ -169,6 +169,31 @@ html.md .chip{display:inline-flex;align-items:center;min-height:32px;padding:6px
   background:transparent;color:var(--md-on-surface-variant);border:1px solid var(--md-outline-variant)}
 html.md .chip.good{background:var(--md-ok-container);color:var(--md-on-ok-container);border-color:transparent}
 html.md .chip.bad{background:var(--md-error-container);color:var(--md-on-error-container);border-color:transparent}
+/* Signature status in the document card: shield when every check passed, warning otherwise; tap to show the details */
+.sig-status{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;
+  padding:10px 12px;border-radius:12px;border:0;background:var(--bg);-webkit-tap-highlight-color:transparent}
+.sig-status:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.st-ic{display:none;width:28px;height:28px;flex:none;fill:currentColor}
+.sig-status[data-state="ok"] .st-ok,.sig-status[data-state="warn"] .st-warn,.sig-status[data-state="checking"] .st-checking{display:block}
+.sig-status[data-state="ok"]{background:var(--ok-soft);color:var(--ok)}
+.sig-status[data-state="warn"]{background:var(--warn-soft);color:var(--warn)}
+.sig-status[data-state="checking"]{color:var(--muted)}
+.sig-status[data-state="checking"] .st-checking{animation:st-pulse 1s ease-in-out infinite alternate}
+@keyframes st-pulse{to{opacity:.35}}
+.st-txt{flex:1;min-width:0;display:grid}
+.st-title{font-weight:700;font-size:15px;line-height:20px}
+.st-sub{font-size:13px;line-height:18px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-sub:empty{display:none}
+.st-more{display:flex;align-items:center;gap:2px;flex:none;font-size:13px;font-weight:600}
+.st-more svg{width:22px;height:22px;fill:currentColor;transition:transform .2s}
+.sig-status[aria-expanded="true"] .st-more svg{transform:rotate(180deg)}
+html.md .sig-status{border-radius:12px;padding:12px 8px 12px 16px;background:var(--md-surface-high);color:var(--md-on-surface-variant)}
+html.md .sig-status[data-state="ok"]{background:var(--md-ok-container);color:var(--md-on-ok-container)}
+html.md .sig-status[data-state="warn"]{background:var(--md-warn-container);color:var(--md-on-warn-container)}
+html.md .sig-status:focus-visible{outline-color:var(--md-primary)}
+html.md .st-title{font:500 16px/24px Roboto,system-ui,sans-serif;letter-spacing:.15px}
+html.md .st-sub{font:400 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.25px}
+html.md .st-more{font:500 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.1px}
 /* Messages */
 html.md .notice{border-radius:12px;padding:16px;font-size:14px;line-height:20px;letter-spacing:.25px}
 html.md .notice.err{background:var(--md-error-container);color:var(--md-on-error-container)}
@@ -283,6 +308,13 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
         <div class="meta" id="docMeta"></div>
         <div class="stamps" id="stamps"></div>
       </div>
+      <button class="sig-status" id="sigStatus" type="button" aria-expanded="false" aria-controls="sigDetails">
+        <svg class="st-ic st-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+        <svg class="st-ic st-warn" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+        <svg class="st-ic st-checking" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18 7 3.11V11c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.29l7-3.11z"/></svg>
+        <span class="st-txt"><span class="st-title" id="sigStatusTitle"></span><span class="st-sub" id="sigStatusSub"></span></span>
+        <span class="st-more"><span id="sigStatusMore"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></span>
+      </button>
       <div class="actions">
         <button class="btn primary" id="open" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg><span data-i18n="open">Apri file</span></button>
         <button class="btn ghost" id="share" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg><span data-i18n="share">Condividi</span></button>
@@ -291,7 +323,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
       <div class="notice ok" id="saveMsg" hidden></div>
     </div>
 
-    <div class="doc">
+    <div class="doc" id="sigDetails" hidden>
       <div class="label" id="signLabel">Firma</div>
       <div id="signers"></div>
     </div>
@@ -300,7 +332,7 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">13 · 3f70156</span></p>
+    <p class="build">Build <span id="build">14 · 33fb341</span></p>
   </footer>
 </div>
 
@@ -728,6 +760,9 @@ const I18N = {
     docLabel: "Documento originale",
     open: "Apri file", share: "Condividi", save: "Scarica file",
     signedBy: "Firma",
+    "status.checking": "Verifica della firma in corso…", "status.ok": "Firma verificata", "status.okStamp": "Marca temporale verificata",
+    "status.warn": "Alcuni controlli non superati", "status.onlyStamp": "Solo marca temporale, nessuna firma",
+    "status.show": "Dettagli", "status.hide": "Nascondi",
     footer: "Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.",
     androidTip: "Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».",
     "err.notP7m": "Il file non sembra una busta firmata .p7m valida.",
@@ -798,6 +833,9 @@ const I18N = {
     docLabel: "Original document",
     open: "Open file", share: "Share", save: "Download file",
     signedBy: "Signature",
+    "status.checking": "Checking signature…", "status.ok": "Signature verified", "status.okStamp": "Timestamp verified",
+    "status.warn": "Some checks failed", "status.onlyStamp": "Timestamp only, no signature",
+    "status.show": "Details", "status.hide": "Hide",
     footer: "Checks that the document has not been changed after signing and that the certificate was issued by a trust service provider accredited by AgID (Italy), and shows who signed and when. It does not check certificate revocation: for legal validity, use official tools such as those of AgID-accredited providers.",
     androidTip: "On Android: first save the .p7m from the email or WhatsApp, then open it here with “Choose file”.",
     "err.notP7m": "This file does not look like a valid signed .p7m envelope.",
@@ -906,6 +944,33 @@ function outName(fileName, type){
   let n = (fileName||"documento.p7m").replace(/(\.(p7m|m7m|tsd))+$/i,"").replace(/\.(p7m|m7m|tsd)(?=\.)/ig,"");
   if (!/\.[a-z0-9]{2,5}$/i.test(n)) n += "." + (type.ext || "bin");
   return n;
+}
+
+/** Signature status in the document card: "checking", "ok" (every check passed) or "warn" (anything else). */
+function setSigStatus(state, signers, stamps){
+  const b = $("sigStatus");
+  if (state) b.dataset.state = state;
+  state = b.dataset.state;
+  if (signers){
+    const names = signers.map(s => { const sub = s.cert ? s.cert.subject : {}; return (sub.GN && sub.SN) ? sub.GN+" "+sub.SN : (sub.CN || t("signer.unknown")); });
+    b.dataset.names = names.join(", "); b.dataset.stampOnly = !names.length && stamps.length ? "1" : "";
+  }
+  const stampOnly = !!b.dataset.stampOnly;
+  $("sigStatusTitle").textContent = t(state === "ok" ? (stampOnly ? "status.okStamp" : "status.ok") : "status." + state);
+  $("sigStatusSub").textContent = b.dataset.names || (stampOnly ? t("status.onlyStamp") : "");
+  showSigDetails(b.getAttribute("aria-expanded") === "true");
+}
+function showSigDetails(open){
+  $("sigStatus").setAttribute("aria-expanded", String(open));
+  $("sigDetails").hidden = !open;
+  $("sigStatusMore").textContent = t(open ? "status.hide" : "status.show");
+}
+/** Every check passed: all signatures and timestamps valid, providers in the AgID list, certificates valid at signing time. */
+function allChecksOk(){
+  const chips = [...document.querySelectorAll("#result .chip")];
+  if (chips.some(c => c.classList.contains("bad"))) return false;
+  const required = [...document.querySelectorAll("#signers .chip.verify, #signers .chip.trust, #stamps .chip.verify")];
+  return required.length > 0 && required.every(c => c.classList.contains("good"));
 }
 
 function signerBlock(s, idx){
@@ -1028,11 +1093,14 @@ async function load(u8, fileName, fromOtherApp = false, remember = true, redraw 
   r.layers.forEach(layer => layer.forEach(s => { s.outerTime = outerTime; list.append(signerBlock(s, n++)); all.push(s); }));
   $("signLabel").textContent = n > 1 ? t("signers.count", { n }) : n ? t("signedBy") : t("signers.none");
   if (!n) list.append(el("p","meta",t("signers.onlyStamp")));
+  if (!redraw) showSigDetails(false); // a new file starts with the details collapsed; a redraw keeps them as they were
+  setSigStatus("checking", all, r.stamps);
   $("result").hidden = false; document.body.classList.add("has-result");
   // A history entry for the result: Back (browser or Android) returns to the start screen.
   if (!fromOtherApp && !(history.state && history.state.result)) history.pushState({ result: true }, "");
   if (matchMedia("(max-width:599px)").matches) $("result").scrollIntoView({behavior:"smooth", block:"start"});
   const invalid = await verifyAll(all, token, r.stamps);
+  if (token === loadToken) setSigStatus(allChecksOk() ? "ok" : "warn");
   // "Apri file direttamente" (app setting): open the document as soon as it is extracted and verified,
   // like the "Apri file" button. Never for invalid signatures: the warning stays on screen instead.
   if (nativeP7m && !redraw && !invalid && token === loadToken && openDirectly()) openNative();
@@ -1062,6 +1130,11 @@ applyStatic();
 $("lang").addEventListener("change", e => setLang(e.target.value));
 
 $("pick").addEventListener("click", () => $("file").click());
+$("sigStatus").addEventListener("click", () => {
+  const open = $("sigStatus").getAttribute("aria-expanded") !== "true";
+  showSigDetails(open);
+  if (open) $("sigDetails").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
 $("file").addEventListener("change", e => { readFile(e.target.files[0]); e.target.value=""; });
 const drop = $("drop");
 ["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
