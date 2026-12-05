@@ -204,7 +204,6 @@ html.md .notice.err{background:var(--md-error-container);color:var(--md-on-error
 html.md #saveMsg{position:fixed;left:16px;right:16px;bottom:88px;z-index:4;border-radius:4px;padding:14px 16px;
   background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)}
 /* Recently opened files (Android app only) */
-html.md body.has-result #recent{display:none}
 html.md body.has-recent:not(.has-result) .drop{padding:24px 8px 8px}
 .recent{display:grid;gap:4px}
 .recent-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -217,10 +216,17 @@ html.md body.has-recent:not(.has-result) .drop{padding:24px 8px 8px}
   padding:8px 0 8px 16px;min-height:64px;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 .recent-item:active,.icon-btn:active{background:color-mix(in srgb,var(--md-on-surface) 12%,transparent)}
 .recent-item .ic{width:24px;height:24px;flex:none;fill:var(--md-on-surface-variant)}
+/* the document open now: highlighted, like the selected item of a Material list */
+#recentList li.current{background:var(--md-primary-container);border-radius:28px;margin:0 8px}
+#recentList li.current .recent-item{padding-left:8px}
+#recentList li.current .ic,#recentList li.current .recent-name{fill:var(--md-on-primary-container);color:var(--md-on-primary-container);font-weight:500}
 .recent-text{display:grid;min-width:0}
 .recent-name{font:400 16px/24px Roboto,system-ui,sans-serif;letter-spacing:.5px;color:var(--md-on-surface);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent-meta{font:400 14px/20px Roboto,system-ui,sans-serif;letter-spacing:.25px;color:var(--md-on-surface-variant);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{appearance:none;border:0;background:none;width:48px;height:48px;margin-right:4px;border-radius:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+/* X that closes the open file, top right of the document card */
+.doc-head{position:relative;padding-right:40px}
+.doc-close{position:absolute;top:-12px;right:-12px;margin:0}
 .icon-btn .ic{width:24px;height:24px;fill:var(--md-on-surface-variant)}
 html.md footer{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-on-surface-variant)}
 /* Website: centred column, and the file button sits in the drop area (it floats only in the app) */
@@ -303,17 +309,10 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
 
   <div id="msg" class="notice" hidden></div>
 
-  <section class="recent" id="recent" hidden>
-    <div class="recent-head">
-      <h2 class="label" data-i18n="recent.title">Aperti di recente</h2>
-      <button class="text-btn" id="recentClear" type="button" data-i18n="recent.clear">Cancella elenco</button>
-    </div>
-    <ul id="recentList"></ul>
-  </section>
-
   <section class="result" id="result" hidden>
     <div class="doc">
-      <div>
+      <div class="doc-head">
+        <button class="icon-btn doc-close" id="close" type="button" data-i18n-label="close" aria-label="Chiudi file"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
         <div class="label" data-i18n="docLabel">Documento originale</div>
         <h2 id="docName"></h2>
         <div class="meta" id="docMeta"></div>
@@ -340,10 +339,19 @@ html.md:not(.android) #saveMsg{left:50%;right:auto;transform:translateX(-50%);wi
     </div>
   </section>
 
+  <!-- Android app only: stays visible below the open document too -->
+  <section class="recent" id="recent" hidden>
+    <div class="recent-head">
+      <h2 class="label" data-i18n="recent.title">Aperti di recente</h2>
+      <button class="text-btn" id="recentClear" type="button" data-i18n="recent.clear">Cancella elenco</button>
+    </div>
+    <ul id="recentList"></ul>
+  </section>
+
   <footer>
     <p data-i18n="footer">Verifica che il documento non sia stato modificato dopo la firma, che il certificato sia stato emesso da un certificatore accreditato AgID e mostra chi ha firmato e quando. Non controlla la revoca dei certificati: per la validità legale servono strumenti ufficiali come quelli dei certificatori accreditati AgID.</p>
     <p class="web-only" data-i18n="androidTip">Su Android: salva prima il .p7m dall'email o da WhatsApp, poi aprilo da qui con «Scegli file».</p>
-    <p class="build">Build <span id="build">15 · 0916746</span></p>
+    <p class="build">Build <span id="build">16 · d6be220</span></p>
   </footer>
 </div>
 
@@ -769,7 +777,7 @@ const I18N = {
     dragHint: "Oppure trascinalo qui. ",
     local: "Il file resta sul tuo dispositivo: niente viene caricato online.",
     docLabel: "Documento originale",
-    open: "Apri file", share: "Condividi", save: "Scarica file",
+    open: "Apri file", share: "Condividi", save: "Scarica file", close: "Chiudi file",
     signedBy: "Firma",
     "status.checking": "Verifica della firma in corso…", "status.ok": "Firma verificata", "status.okStamp": "Marca temporale verificata",
     "status.warn": "Alcuni controlli non superati", "status.onlyStamp": "Solo marca temporale, nessuna firma",
@@ -843,7 +851,7 @@ const I18N = {
     dragHint: "Or drag it here. ",
     local: "The file stays on your device: nothing is uploaded.",
     docLabel: "Original document",
-    open: "Open file", share: "Share", save: "Download file",
+    open: "Open file", share: "Share", save: "Download file", close: "Close file",
     signedBy: "Signature",
     "status.checking": "Checking signature…", "status.ok": "Signature verified", "status.okStamp": "Timestamp verified",
     "status.warn": "Some checks failed", "status.onlyStamp": "Timestamp only, no signature",
@@ -1082,7 +1090,7 @@ async function load(u8, fileName, fromOtherApp = false, remember = true, redraw 
   if (nativeP7m) nativeP7m.setBackExits({ value: fromOtherApp }).catch(() => {});
   let r;
   try { r = P7M.open(u8); }
-  catch(e){ $("result").hidden = true; document.body.classList.remove("has-result"); current = null; showMsg(t(e.message), "err"); return { ok: false }; }
+  catch(e){ $("result").hidden = true; document.body.classList.remove("has-result"); current = null; showMsg(t(e.message), "err"); if (nativeP7m) renderRecent(); return { ok: false }; }
   const token = ++loadToken;
   const type = P7M.sniff(r.content);
   const name = outName(r.fileName || fileName, type);
@@ -1146,6 +1154,8 @@ $("lang").addEventListener("change", e => setLang(e.target.value));
 $("langSetting").addEventListener("change", e => setLang(e.target.value)); // the same choice, from the app's settings
 
 $("pick").addEventListener("click", () => $("file").click());
+// X on the document card: closes the file, like Back (the result's history entry is used up too).
+$("close").addEventListener("click", () => { if (history.state && history.state.result) history.back(); else showStart(); });
 $("sigStatus").addEventListener("click", () => {
   const open = $("sigStatus").getAttribute("aria-expanded") !== "true";
   showSigDetails(open);
@@ -1239,18 +1249,20 @@ if (nativeP7m){
 
 // "Aperti di recente" (Android app only): the native side keeps a copy of the last signed files opened.
 let recentFiles = [];
+let currentRecentId = null; // the entry of the document open now, highlighted in the list
 const ICON_DOC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
 const ICON_CLOSE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
 function renderRecent(){
   if (!nativeP7m) return;
   const list = $("recentList"); list.replaceChildren();
   for (const f of recentFiles){
-    const li = el("li");
+    const li = el("li", f.id === currentRecentId && current ? "current" : null);
     const open = el("button", "recent-item"); open.type = "button";
     open.innerHTML = ICON_DOC;
     const text = el("span", "recent-text");
     text.append(el("span", "recent-name", f.title || f.name), el("span", "recent-meta", new Date(f.time).toLocaleString(locale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })));
     open.append(text);
+    if (li.className) open.setAttribute("aria-current", "true");
     open.addEventListener("click", () => openRecent(f.id));
     const del = el("button", "icon-btn"); del.type = "button";
     del.innerHTML = ICON_CLOSE; del.setAttribute("aria-label", t("recent.remove", { name: f.title || f.name }));
@@ -1265,12 +1277,20 @@ async function refreshRecent(){
   renderRecent();
 }
 function addRecent(u8, fileName, title){
-  try { nativeP7m.addRecent({ name: fileName || "documento.p7m", title, data: toB64(u8) }).then(refreshRecent, () => {}); } catch {}
+  currentRecentId = null;
+  try {
+    nativeP7m.addRecent({ name: fileName || "documento.p7m", title, data: toB64(u8) })
+      .then(r => { if (r && r.id) currentRecentId = r.id; refreshRecent(); }, () => {});
+  } catch {}
 }
 async function openRecent(id){
+  // The list is below the document: the file opens at the top of the page.
+  if (id === currentRecentId && current){ scrollTo({ top: 0, behavior: "smooth" }); return; }
   let f;
   try { f = await nativeP7m.openRecent({ id }); }
   catch { showMsg(t("recent.missing"), "err"); refreshRecent(); return; }
+  currentRecentId = id;
+  scrollTo(0, 0);
   await load(fromB64(f.data), f.name, false, false);
   refreshRecent();
 }
